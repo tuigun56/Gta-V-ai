@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>San Fierro • Las Venturas • San Francisco — Casino District HTML</title>
+<style>
+  :root {
+    --bg: #070a10;
+    --panel: rgba(12, 17, 25, 0.92);
+    --card: rgba(21, 29, 42, 0.95);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --michael: #38bdf8;
+    --franklin: #22c55e;
+    --trevor: #f97316;
+    --gold: #facc15;
+    --neon: #ec4899;
+    --bridge: #ef4444;
+    --danger: #ef4444;
+    --shop: #a855f7;
+    --border: rgba(255, 255, 255, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    z-index: 1;
+  }
+
+  .hud {
+    position: fixed;
+    inset: 10px;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .hud-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hud-right {
+    align-items: flex-end;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .bar-track {
+    width: 106px;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.12s linear;
+  }
+
+  .hp-fill { background: #22c55e; }
+  .arm-fill { background: #38bdf8; }
+  .sp-fill { background: #facc15; }
+
+  .char-bar {
+    display: flex;
+    gap: 5px;
+    pointer-events: auto;
+  }
+
+  .char-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .char-btn.active[data-c="michael"] { border-color: var(--michael); color: #7dd3fc; }
+  .char-btn.active[data-c="franklin"] { border-color: var(--franklin); color: #86efac; }
+  .char-btn.active[data-c="trevor"] { border-color: var(--trevor); color: #fdba74; }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+
+  .small-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mission-card {
+    max-width: 345px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--gold);
+    border-radius: 12px;
+    padding: 8px 11px;
+    backdrop-filter: blur(8px);
+  }
+
+  .mission-tag {
+    font-size: 10px;
+    font-weight: 900;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .mission-name {
+    font-size: 13px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  .mission-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.32;
+  }
+
+  .shop-panel, .casino-panel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(92vw, 440px);
+    background: rgba(11, 15, 22, 0.98);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: none;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.82);
+  }
+
+  .shop-panel {
+    border: 1px solid rgba(168, 85, 247, 0.65);
+    z-index: 28;
+  }
+
+  .casino-panel {
+    border: 1px solid rgba(250, 204, 21, 0.72);
+    z-index: 29;
+  }
+
+  .shop-panel.show, .casino-panel.show { display: block; }
+
+  .interior-panel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(94vw, 540px);
+    background: rgba(10, 14, 22, 0.99);
+    border: 1px solid rgba(56, 189, 248, 0.7);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: none;
+    z-index: 27;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88);
+  }
+  .interior-panel.show { display: block; }
+  .interior-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .interior-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #7dd3fc;
+  }
+  .interior-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .interior-stage {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 10px;
+    background: #111827;
+  }
+  .interior-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .interior-goods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .interior-log {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #bae6fd;
+    min-height: 18px;
+  }
+
+
+  .shop-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #d8b4fe;
+    margin-bottom: 4px;
+  }
+
+  .casino-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .shop-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .shop-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .buy-btn {
+    background: #a855f7;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .slot-machine {
+    background: rgba(24, 18, 36, 0.95);
+    border: 1px solid rgba(236, 72, 153, 0.45);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .reels {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 8px 0 10px;
+  }
+
+  .reel {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    background: #0b0f17;
+    border: 2px solid rgba(250, 204, 21, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 900;
+  }
+
+  .spin-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .spin-btn {
+    background: linear-gradient(135deg, #facc15, #f59e0b);
+    color: #090d14;
+    border: none;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .casino-log {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #fde68a;
+    min-height: 18px;
+  }
+
+  .dialog-box {
+    position: fixed;
+    left: 50%;
+    bottom: 128px;
+    transform: translateX(-50%);
+    width: min(92vw, 540px);
+    background: rgba(10, 14, 20, 0.97);
+    border: 1px solid rgba(250, 204, 21, 0.5);
+    border-radius: 14px;
+    padding: 12px 14px;
+    z-index: 25;
+    display: none;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+  }
+
+  .dialog-box.show { display: block; }
+
+  .dialog-who {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .dialog-msg {
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 6px 0 10px;
+  }
+
+  .dialog-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .dialog-tip {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .gold-btn {
+    background: var(--gold);
+    color: #0b0e14;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    top: 22%;
+    left: 50%;
+    transform: translate(-50%, -20px) scale(0.96);
+    background: rgba(10, 14, 20, 0.95);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 11px 20px;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 30;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .toast-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.8px;
+  }
+
+  .toast-sub {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .controls {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 4px;
+    pointer-events: auto;
+  }
+
+  .dir-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dir-btn:active { background: rgba(56, 189, 248, 0.3); }
+
+  .acts {
+    display: flex;
+    gap: 7px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 265px;
+  }
+
+  .act-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .act-btn.fire { border-color: var(--danger); color: #fca5a5; }
+  .act-btn.skill { border-color: var(--michael); color: #7dd3fc; }
+  .act-btn.shop { border-color: var(--shop); color: #d8b4fe; }
+  .act-btn.casino { border-color: var(--gold); color: #fde047; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div class="toast" id="toastBox">
+  <div class="toast-title" id="toastTitle">MISSION PASSED!</div>
+  <div class="toast-sub" id="toastSub">+$1 000 • +50 RESPECT</div>
+</div>
+
+<div class="casino-panel" id="casinoPanel">
+  <div class="casino-title" id="casinoTitle">КАЗИНО «ЗОЛОТОЙ ДРАКОН» • ЛАС-ВЕНТУРОС</div>
+  <div class="shop-sub" id="casinoSub">Крути барабаны или играй на красное/чёрное — всё по-честному на баланс</div>
+  <div class="slot-machine">
+    <div style="font-size:12px;font-weight:800;color:#f9a8d4;">СЛОТ-МАШИНА (3 одинаковых = x5!)</div>
+    <div class="reels">
+      <div class="reel" id="reel1">🍒</div>
+      <div class="reel" id="reel2">💎</div>
+      <div class="reel" id="reel3">7️⃣</div>
+    </div>
+    <div class="spin-row">
+      <button class="spin-btn" data-bet="250" data-mode="slots">Слоты $250</button>
+      <button class="spin-btn" data-bet="500" data-mode="slots">Слоты $500</button>
+      <button class="spin-btn" data-bet="250" data-mode="red">Красное $250 (x2)</button>
+      <button class="spin-btn" data-bet="250" data-mode="black">Чёрное $250 (x2)</button>
+    </div>
+    <div class="casino-log" id="casinoLog">Баланс: $5 000 • Выбери ставку</div>
+  </div>
+  <div style="text-align:right;">
+    <button class="gold-btn" id="closeCasino">Выйти (Esc)</button>
+  </div>
+</div>
+
+<div class="interior-panel" id="interiorPanel">
+  <div class="interior-header">
+    <div class="interior-title" id="interiorTitle">ВНУТРИ МАГАЗИНА</div>
+    <button class="small-btn" id="btnInteriorToGoods">🛒 Прилавок</button>
+  </div>
+  <div class="interior-sub" id="interiorSub">Вы вошли внутрь помещения • Клавиши WASD / стрелки — прогулка по залу, F или «Выйти на улицу» — выход</div>
+  <div class="interior-stage">
+    <canvas id="interiorCanvas" width="506" height="170" style="display:block;width:100%;height:100%;"></canvas>
+  </div>
+  <div class="interior-goods">
+    <button class="buy-btn" data-ibuy="hp">☕ Эспрессо +45 HP ($150)</button>
+    <button class="buy-btn" data-ibuy="arm">🛡️ Жилет +50 ARM ($300)</button>
+    <button class="buy-btn" data-ibuy="sp">⚡ Адреналин +50 SPEC ($250)</button>
+  </div>
+  <div class="interior-actions">
+    <span style="font-size:11px;color:#94a3b8;" id="interiorHint">Подойдите к прилавку в зале или нажмите кнопку покупки</span>
+    <button class="gold-btn" id="exitInteriorBtn">Выйти на улицу (F / Esc)</button>
+  </div>
+  <div class="interior-log" id="interiorLog">Добро пожаловать внутрь!</div>
+</div>
+
+<div class="shop-panel" id="shopPanel">
+  <div class="shop-title" id="shopTitle">МАГАЗИН — РАЙОН</div>
+  <div class="shop-sub" id="shopSub">Пополняй здоровье, броню и спецнавык</div>
+  <div class="shop-item">
+    <div>
+      <strong>Эспрессо и пончик</strong><br>
+      <span style="color:#94a3b8;font-size:11px;">Восстанавливает +45 HP</span>
+    </div>
+    <button class="buy-btn" data-buy="hp">$150</button>
+  </div>
+  <div class="shop-item">
+    <div>
+      <strong>Кевларовый жилет</strong><br>
+      <span style="color:#94a3b8;font-size:11px;">Добавляет +50 ARM</span>
+    </div>
+    <button class="buy-btn" data-buy="arm">$300</button>
+  </div>
+  <div class="shop-item">
+    <div>
+      <strong>Фишка / Адреналин</strong><br>
+      <span style="color:#94a3b8;font-size:11px;">Пополняет +50 SPEC</span>
+    </div>
+    <button class="buy-btn" data-buy="sp">$250</button>
+  </div>
+  <div style="text-align:right;margin-top:8px;">
+    <button class="gold-btn" id="closeShop">Закрыть (Esc/F)</button>
+  </div>
+</div>
+
+<div class="dialog-box" id="dialogBox">
+  <div class="dialog-who" id="dialogWho">ВУ ЗИ МУ</div>
+  <div class="dialog-msg" id="dialogMsg">В Лас-Вентурасе теперь работает полноценное казино — можно зайти в слоты и сыграть на красное/чёрное.</div>
+  <div class="dialog-foot">
+    <span class="dialog-tip">Пробел или «Далее»</span>
+    <button class="gold-btn" id="dialogNext">Далее</button>
+  </div>
+</div>
+
+<div class="hud">
+  <div class="hud-col">
+    <div class="card">
+      <div class="bar-row">
+        <span>HP</span>
+        <div class="bar-track"><div class="bar-fill hp-fill" id="hpBar" style="width:100%"></div></div>
+        <span id="hpText">100</span>
+      </div>
+      <div class="bar-row" style="margin-top:4px;">
+        <span>ARM</span>
+        <div class="bar-track"><div class="bar-fill arm-fill" id="armBar" style="width:60%"></div></div>
+        <span id="armText">60</span>
+      </div>
+      <div class="bar-row" style="margin-top:4px;">
+        <span>SPEC</span>
+        <div class="bar-track"><div class="bar-fill sp-fill" id="spBar" style="width:100%"></div></div>
+        <span id="spText">100</span>
+      </div>
+      <div id="moneyWanted" style="margin-top:6px; font-size:12px;">$5 000 • ★☆☆☆☆</div>
+      <div id="districtLabel" style="margin-top:3px; font-size:11px; color:#94a3b8;">Район: Сан-Фиерро • Холмы</div>
+    </div>
+
+    <div class="char-bar">
+      <button class="char-btn" data-c="michael">1. Майкл</button>
+      <button class="char-btn active" data-c="franklin">2. Франклин</button>
+      <button class="char-btn" data-c="trevor">3. Тревор</button>
+    </div>
+
+    <div class="btn-row">
+      <button class="small-btn" id="btnSound">🔊 Звук</button>
+      <button class="small-btn" id="btnBrief">📖 Брифинг</button>
+      <button class="small-btn" id="btnReset">↺ Сброс</button>
+    </div>
+  </div>
+
+  <div class="hud-col hud-right">
+    <div class="mission-card">
+      <div class="mission-tag" id="mChapter">ТРИ ГОРОДА • МИССИЯ 1/5</div>
+      <div class="mission-name" id="mTitle">Холмы и викторианские дома</div>
+      <div class="mission-desc" id="mDesc">Проедьте или пройдите к жёлтому маркеру у викторианского сквера.</div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="dpad">
+    <div></div>
+    <button class="dir-btn" data-k="ArrowUp">▲</button>
+    <div></div>
+    <button class="dir-btn" data-k="ArrowLeft">◀</button>
+    <button class="dir-btn" data-k="ArrowDown">▼</button>
+    <button class="dir-btn" data-k="ArrowRight">▶</button>
+  </div>
+  <div class="acts">
+    <button class="act-btn casino" id="actCasino">🎰 Казино</button>
+    <button class="act-btn shop" id="actShop">Войти / Магазин</button>
+    <button class="act-btn" id="actCar">F: Авто</button>
+    <button class="act-btn skill" id="actSkill">E: Навык</button>
+    <button class="act-btn fire" id="actFire">Огонь</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "sf_lv_sf_casino_v3";
+  const MAP_W = 1520;
+  const MAP_H = 1140;
+
+  const HEROES = {
+    michael: {
+      name: "Майкл Де Санта",
+      color: "#38bdf8",
+      skillLabel: "Меткий глаз (замедление времени)"
+    },
+    franklin: {
+      name: "Франклин Клинтон",
+      color: "#22c55e",
+      skillLabel: "Фокус водителя (ускорение авто)"
+    },
+    trevor: {
+      name: "Тревор Филипс",
+      color: "#f97316",
+      skillLabel: "Ярость (усиленный урон)"
+    }
+  };
+
+  const MISSIONS = [
+    {
+      tag: "САН-ФИЕРРО • МИССИЯ 1/5",
+      title: "Холмы и викторианские дома",
+      hero: "franklin",
+      who: "ВУ ЗИ МУ",
+      lines: [
+        "Добро пожаловать в компактный микс Сан-Фиерро, Лас-Вентураса и Сан-Франциско.",
+        "В Лас-Вентурасе теперь открыто казино — загляни туда по кнопке «🎰 Казино» или подойди к Стрипу."
+      ],
+      target: { x: 310, y: 540, r: 62, label: "Холм «Семь сестёр»" },
+      desc: "Доберитесь до маркера у холмов и викторианских домиков Сан-Фиерро.",
+      pay: 1100,
+      rep: 35
+    },
+    {
+      tag: "ЛАС-ВЕНТУРАС • МИССИЯ 2/5",
+      title: "Неон на Стрип-бульваре",
+      hero: "michael",
+      who: "МАЙКЛ ДЕ САНТА",
+      lines: [
+        "На востоке — Лас-Вентурос: казино, неон и слот-машины. Попробуй удачу!"
+      ],
+      target: { x: 1210, y: 360, r: 62, label: "Казино «Люксор-Стрип»" },
+      desc: "Выберите Майкла (1) и доберитесь до неонового маркера на Стрипе Лас-Вентураса.",
+      pay: 1450,
+      rep: 45
+    },
+    {
+      tag: "САН-ФРАНЦИСКО • МИССИЯ 3/5",
+      title: "Красный мост и пирс",
+      hero: "trevor",
+      who: "ТРЭВОР ФИЛИПС",
+      lines: [
+        "Юг — это Сан-Франциско: алый подвесной мост с вантами, набережная и чайки. Сделай 4 выстрела!"
+      ],
+      target: { x: 760, y: 920, r: 65, label: "Алый мост Сан-Франциско" },
+      desc: "Выберите Тревора (3), подойдите к красному мосту Сан-Франциско и сделайте 4 выстрела.",
+      shotsNeed: 4,
+      pay: 1850,
+      rep: 55
+    },
+    {
+      tag: "ЛАС-ВЕНТУРАС • МИССИЯ 4/5",
+      title: "Тихий проход у казино",
+      hero: "franklin",
+      who: "ЛЕСТЕР КРЕСТ",
+      lines: [
+        "Сбрось звёзды розыска до 0★ и встань в жёлтый круг у неоновой площади."
+      ],
+      target: { x: 1180, y: 690, r: 62, label: "Площадь «Фортуна»" },
+      desc: "Сбросьте розыск до 0★ и доберитесь до маркера у площади «Фортуна».",
+      zeroWantedNeed: true,
+      pay: 2200,
+      rep: 65
+    },
+    {
+      tag: "ТРИ ГОРОДА • МИССИЯ 5/5",
+      title: "Финальный заезд по мосту",
+      hero: "michael",
+      who: "КОМАНДА",
+      lines: [
+        "Завершаем маршрут на южной набережной у красного моста и забираем главный куш!"
+      ],
+      target: { x: 430, y: 920, r: 65, label: "Пирс Рыбаков" },
+      desc: "Доберитесь до жёлтого маркера у пирса Рыбаков.",
+      pay: 3600,
+      rep: 100
+    }
+  ];
+
+  const houses = [
+    { x: 185, y: 240, w: 98, h: 84, roof: "#6d28d9", wall: "#f5d0fe", name: "Викторианский №1", ac: true, neon: null },
+    { x: 185, y: 350, w: 98, h: 84, roof: "#0369a1", wall: "#bae6fd", name: "Викторианский №2", ac: false, neon: null },
+    { x: 185, y: 460, w: 98, h: 84, roof: "#be123c", wall: "#fecdd3", name: "Викторианский №3", ac: true, neon: null },
+    { x: 375, y: 250, w: 104, h: 86, roof: "#0f766e", wall: "#ccfbf1", name: "Дом на склоне", ac: true, neon: null },
+
+    { x: 1050, y: 170, w: 132, h: 98, roof: "#eab308", wall: "#fef08a", name: "Казино «Золотой дракон»", ac: true, neon: "#facc15" },
+    { x: 1205, y: 175, w: 124, h: 94, roof: "#db2777", wall: "#fbcfe8", name: "Отель «Розовый Стрип»", ac: true, neon: "#ec4899" },
+    { x: 1055, y: 455, w: 128, h: 92, roof: "#7c3aed", wall: "#ddd6fe", name: "Клуб «Мираж»", ac: true, neon: "#a855f7" },
+    { x: 1205, y: 460, w: 122, h: 90, roof: "#d97706", wall: "#fde68a", name: "Башня «Каллигула»", ac: true, neon: "#fbbf24" },
+
+    { x: 560, y: 740, w: 104, h: 82, roof: "#b91c1c", wall: "#f1f5f9", name: "Дом у залива", ac: true, neon: null },
+    { x: 960, y: 740, w: 106, h: 82, roof: "#1d4ed8", wall: "#e2e8f0", name: "Марина-хаус", ac: true, neon: null }
+  ];
+
+  const casinos = [
+    { x: 1116, y: 282, r: 28, name: "Казино «Золотой дракон»", color: "#facc15" },
+    { x: 1267, y: 284, r: 28, name: "Отель «Розовый Стрип»", color: "#ec4899" }
+  ];
+
+  const shops = [
+    { x: 485, y: 410, r: 28, name: "Трамвай-кафе SF", awning: "#38bdf8" },
+    { x: 325, y: 690, r: 28, name: "Аптека Чайнатаун", awning: "#22c55e" },
+    { x: 1015, y: 315, r: 28, name: "Касса «Стрип 24/7»", awning: "#ec4899" },
+    { x: 1140, y: 635, r: 28, name: "Бар «Джекпот»", awning: "#facc15" },
+    { x: 640, y: 845, r: 28, name: "Киоск у моста SF", awning: "#ef4444" },
+    { x: 920, y: 845, r: 28, name: "Кофе у пирса", awning: "#a855f7" }
+  ];
+
+  const flowerbeds = [
+    { x: 265, y: 500, w: 85, h: 36, flowers: ["#f43f5e", "#facc15", "#38bdf8"] },
+    { x: 1125, y: 300, w: 95, h: 34, flowers: ["#ec4899", "#facc15", "#c084fc"] },
+    { x: 480, y: 875, w: 90, h: 34, flowers: ["#4ade80", "#facc15", "#38bdf8"] }
+  ];
+
+  const trees = [
+    { x: 155, y: 220, r: 18, c: "#15803d", inner: "#22c55e" },
+    { x: 155, y: 575, r: 18, c: "#166534", inner: "#4ade80" },
+    { x: 525, y: 225, r: 17, c: "#15803d", inner: "#22c55e" },
+    { x: 1355, y: 210, r: 16, c: "#ca8a04", inner: "#facc15" },
+    { x: 1355, y: 520, r: 16, c: "#ca8a04", inner: "#eab308" },
+    { x: 515, y: 765, r: 18, c: "#15803d", inner: "#22c55e" }
+  ];
+
+  const bushes = [
+    { x: 292, y: 265, r: 7 }, { x: 292, y: 284, r: 7 },
+    { x: 292, y: 375, r: 7 }, { x: 292, y: 394, r: 7 },
+    { x: 1065, y: 276, r: 8 }, { x: 1086, y: 277, r: 8 }
+  ];
+
+  const benches = [
+    { x: 305, y: 472, w: 26, h: 8 },
+    { x: 1140, y: 276, w: 28, h: 8 },
+    { x: 500, y: 852, w: 28, h: 8 }
+  ];
+
+  const bins = [
+    { x: 445, y: 412, r: 5 },
+    { x: 1045, y: 318, r: 5 },
+    { x: 675, y: 848, r: 5 }
+  ];
+
+  const manholes = [
+    { x: 480, y: 345, r: 8 },
+    { x: 760, y: 345, r: 8 },
+    { x: 1040, y: 345, r: 8 },
+    { x: 760, y: 700, r: 8 }
+  ];
+
+  const lamps = [
+    { x: 350, y: 345 },
+    { x: 620, y: 345 },
+    { x: 1040, y: 345 },
+    { x: 1270, y: 345 },
+    { x: 600, y: 700 },
+    { x: 920, y: 700 }
+  ];
+
+  const fauna = [
+    { kind: "dog", label: "Чоп", x: 340, y: 520, vx: 0.45, vy: 0.25, color: "#92400e", r: 6.5, phase: 0 },
+    { kind: "coyote", label: "Койот LV", x: 1170, y: 380, vx: -0.45, vy: 0.25, color: "#ca8a04", r: 7, phase: 1.4 },
+    { kind: "bird", label: "Чайка SF", x: 680, y: 950, vx: 0.75, vy: -0.2, color: "#f8fafc", r: 5.5, phase: 0.7 },
+    { kind: "bird", label: "Пеликан", x: 890, y: 965, vx: -0.65, vy: 0.22, color: "#e2e8f0", r: 6, phase: 2.5 }
+  ];
+
+  const baseSave = {
+    money: 5000,
+    rep: 0,
+    mIdx: 0,
+    sound: true
+  };
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...baseSave };
+      return { ...baseSave, ...JSON.parse(raw) };
+    } catch (_) {
+      return { ...baseSave };
+    }
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  let data = loadData();
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function fitCanvas() {
+    canvas.width = Math.max(320, window.innerWidth || document.documentElement.clientWidth || 800);
+    canvas.height = Math.max(240, window.innerHeight || document.documentElement.clientHeight || 600);
+  }
+  fitCanvas();
+  window.addEventListener("resize", fitCanvas);
+
+  const player = {
+    x: 420,
+    y: 440,
+    angle: 0,
+    hp: 100,
+    armor: 60,
+    special: 100,
+    hero: "franklin",
+    carId: null,
+    skillActive: 0,
+    skillCd: 0,
+    fireCd: 0
+  };
+
+  let wanted = 0;
+  let wantedTimer = 0;
+  let shotsDone = 0;
+  let queue = [];
+  let audioCtx = null;
+
+  const cars = [
+    { id: "c1", x: 465, y: 445, vx: 0, vy: 0, angle: 0, color: "#22c55e", cop: false },
+    { id: "c2", x: 1080, y: 345, vx: 0, vy: 0, angle: 0.1, color: "#facc15", cop: false },
+    { id: "c3", x: 700, y: 700, vx: 0, vy: 0, angle: -0.1, color: "#ef4444", cop: false },
+    { id: "p1", x: 860, y: 345, vx: 0, vy: 0, angle: 3.14, color: "#e2e8f0", cop: true }
+  ];
+
+  const bullets = [];
+  const trails = [];
+  const peds = [
+    { x: 360, y: 375, vx: 0.45, vy: 0.2, color: "#38bdf8", alive: true },
+    { x: 1150, y: 325, vx: -0.45, vy: 0.25, color: "#ec4899", alive: true },
+    { x: 760, y: 725, vx: 0.4, vy: -0.25, color: "#f97316", alive: true }
+  ];
+
+  const pressed = {};
+  window.addEventListener("keydown", (e) => {
+    pressed[e.code] = true;
+    if (e.code === "Escape") {
+      if (insideShop) {
+        exitShopInterior();
+      }
+      document.getElementById("shopPanel").classList.remove("show");
+      document.getElementById("casinoPanel").classList.remove("show");
+    }
+    if (e.code === "KeyF") {
+      if (insideShop) {
+        exitShopInterior();
+      } else if (document.getElementById("shopPanel").classList.contains("show")) {
+        document.getElementById("shopPanel").classList.remove("show");
+      } else if (document.getElementById("casinoPanel").classList.contains("show")) {
+        document.getElementById("casinoPanel").classList.remove("show");
+      } else {
+        toggleCar();
+      }
+    }
+    if (e.code === "Space") {
+      if (document.getElementById("dialogBox").classList.contains("show")) {
+        e.preventDefault();
+        nextLine();
+      } else if (
+        !document.getElementById("shopPanel").classList.contains("show") &&
+        !document.getElementById("casinoPanel").classList.contains("show")
+      ) {
+        e.preventDefault();
+        shoot();
+      }
+    }
+    if (e.code === "KeyE") useSkill();
+    if (e.code === "Digit1") pickHero("michael");
+    if (e.code === "Digit2") pickHero("franklin");
+    if (e.code === "Digit3") pickHero("trevor");
+  });
+
+  window.addEventListener("keyup", (e) => {
+    pressed[e.code] = false;
+  });
+
+  function tone(freq, dur, kind, vol) {
+    if (!data.sound) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = kind || "triangle";
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + (dur || 0.1));
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + (dur || 0.1));
+    } catch (_) {}
+  }
+
+  function showToast(title, sub) {
+    const box = document.getElementById("toastBox");
+    document.getElementById("toastTitle").textContent = title;
+    document.getElementById("toastSub").textContent = sub;
+    box.classList.add("show");
+    tone(523.25, 0.12, "triangle", 0.07);
+    setTimeout(() => tone(783.99, 0.18, "triangle", 0.07), 110);
+    setTimeout(() => box.classList.remove("show"), 2300);
+  }
+
+  function getPocketName(x, y) {
+    if (y >= 810) return "Сан-Франциско • Красный мост и залив";
+    if (x < 560) return "Сан-Фиерро • Холмы и трамвай";
+    if (x > 960) return "Лас-Вентурос • Неоновый Стрип";
+    return "Центральный перекрёсток";
+  }
+
+  function openCasinoPanel() {
+    let nearCasino = null;
+    for (const cs of casinos) {
+      if (Math.hypot(player.x - cs.x, player.y - cs.y) < 120) {
+        nearCasino = cs;
+        break;
+      }
+    }
+    document.getElementById("casinoTitle").textContent =
+      nearCasino ? `${nearCasino.name.toUpperCase()} • ЛАС-ВЕНТУРОС` : "КАЗИНО ЛАС-ВЕНТУРОСА";
+    document.getElementById("casinoLog").textContent =
+      `Баланс: $${data.money.toLocaleString("ru-RU")} • Выбери ставку`;
+    document.getElementById("casinoPanel").classList.add("show");
+  }
+
+  function playCasino(bet, mode) {
+    if (data.money < bet) {
+      document.getElementById("casinoLog").textContent = `Не хватает средств на ставку $${bet}!`;
+      return;
+    }
+    data.money -= bet;
+    const symbols = ["🍒", "💎", "7️⃣", "🍀", "🔔"];
+
+    if (mode === "slots") {
+      const r1 = symbols[Math.floor(Math.random() * symbols.length)];
+      const r2 = symbols[Math.floor(Math.random() * symbols.length)];
+      const r3 = symbols[Math.floor(Math.random() * symbols.length)];
+      document.getElementById("reel1").textContent = r1;
+      document.getElementById("reel2").textContent = r2;
+      document.getElementById("reel3").textContent = r3;
+
+      if (r1 === r2 && r2 === r3) {
+        const win = bet * 5;
+        data.money += win;
+        tone(880, 0.22, "triangle", 0.08);
+        document.getElementById("casinoLog").textContent = `ДЖЕКПОТ! Три ${r1} — выигрыш +$${win}!`;
+      } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+        const win = Math.round(bet * 1.5);
+        data.money += win;
+        tone(659.25, 0.14, "sine", 0.06);
+        document.getElementById("casinoLog").textContent = `Пара символов! Возврат +$${win}.`;
+      } else {
+        tone(190, 0.12, "sawtooth", 0.05);
+        document.getElementById("casinoLog").textContent = `Мимо (-$${bet}). Попробуй ещё раз!`;
+      }
+    } else {
+      const rolledRed = Math.random() < 0.48;
+      const pickedRed = mode === "red";
+      document.getElementById("reel1").textContent = rolledRed ? "🟥" : "⬛";
+      document.getElementById("reel2").textContent = "🎲";
+      document.getElementById("reel3").textContent = rolledRed ? "🟥" : "⬛";
+
+      if (rolledRed === pickedRed) {
+        const win = bet * 2;
+        data.money += win;
+        tone(783.99, 0.18, "triangle", 0.07);
+        document.getElementById("casinoLog").textContent =
+          `Выпало ${rolledRed ? "КРАСНОЕ" : "ЧЁРНОЕ"}! Выигрыш +$${win}!`;
+      } else {
+        tone(180, 0.12, "sawtooth", 0.05);
+        document.getElementById("casinoLog").textContent =
+          `Выпало ${rolledRed ? "КРАСНОЕ" : "ЧЁРНОЕ"} (-$${bet}).`;
+      }
+    }
+
+    saveData();
+    refreshHud();
+  }
+
+  let activeShop = null;
+  let insideShop = false;
+  const walker = { x: 110, y: 118 };
+
+  const iCanvas = document.getElementById("interiorCanvas");
+  const iCtx = iCanvas ? iCanvas.getContext("2d") : null;
+
+  function drawInteriorRoom() {
+    if (!iCtx || !activeShop) return;
+    iCtx.clearRect(0, 0, iCanvas.width, iCanvas.height);
+
+    // Floor & walls
+    iCtx.fillStyle = "#1e293b";
+    iCtx.fillRect(0, 0, iCanvas.width, iCanvas.height);
+    iCtx.fillStyle = "#0f172a";
+    iCtx.fillRect(0, 0, iCanvas.width, 46);
+
+    // Awning stripe in shop color
+    iCtx.fillStyle = activeShop.awning || "#a855f7";
+    iCtx.fillRect(0, 42, iCanvas.width, 6);
+
+    // Shelves on back wall
+    for (let sx = 45; sx <= 390; sx += 115) {
+      iCtx.fillStyle = "#334155";
+      iCtx.fillRect(sx, 14, 88, 22);
+      iCtx.fillStyle = "#facc15";
+      iCtx.fillRect(sx + 10, 19, 14, 10);
+      iCtx.fillStyle = "#38bdf8";
+      iCtx.fillRect(sx + 32, 19, 14, 10);
+      iCtx.fillStyle = "#22c55e";
+      iCtx.fillRect(sx + 54, 19, 14, 10);
+    }
+
+    // Counter (прилавок)
+    iCtx.fillStyle = "#78350f";
+    iCtx.fillRect(150, 74, 210, 22);
+    iCtx.strokeStyle = "#fbbf24";
+    iCtx.lineWidth = 1.5;
+    iCtx.strokeRect(150, 74, 210, 22);
+    iCtx.fillStyle = "#fef3c7";
+    iCtx.font = "bold 11px sans-serif";
+    iCtx.textAlign = "center";
+    iCtx.fillText("ПРИЛАВОК • КАССА", 255, 89);
+
+    // Exit mat at bottom
+    iCtx.fillStyle = "rgba(34, 197, 94, 0.25)";
+    iCtx.fillRect(215, 146, 76, 18);
+    iCtx.strokeStyle = "#4ade80";
+    iCtx.strokeRect(215, 146, 76, 18);
+    iCtx.fillStyle = "#bbf7d0";
+    iCtx.font = "bold 10px sans-serif";
+    iCtx.fillText("ВЫХОД (F)", 253, 158);
+
+    // Move walker inside room
+    const up = pressed["KeyW"] || pressed["ArrowUp"];
+    const down = pressed["KeyS"] || pressed["ArrowDown"];
+    const left = pressed["KeyA"] || pressed["ArrowLeft"];
+    const right = pressed["KeyD"] || pressed["ArrowRight"];
+    const spd = 2.4;
+    if (left) walker.x = Math.max(20, walker.x - spd);
+    if (right) walker.x = Math.min(iCanvas.width - 20, walker.x + spd);
+    if (up) walker.y = Math.max(58, walker.y - spd);
+    if (down) walker.y = Math.min(iCanvas.height - 16, walker.y + spd);
+
+    // Draw walker
+    iCtx.fillStyle = HEROES[player.hero].color;
+    iCtx.beginPath();
+    iCtx.arc(walker.x, walker.y, 11, 0, Math.PI * 2);
+    iCtx.fill();
+    iCtx.strokeStyle = "#ffffff";
+    iCtx.lineWidth = 2;
+    iCtx.stroke();
+  }
+
+  function enterShopInterior(shopObj) {
+    activeShop = shopObj || shops[0];
+    insideShop = true;
+    walker.x = 253;
+    walker.y = 132;
+    document.getElementById("shopPanel").classList.remove("show");
+    document.getElementById("casinoPanel").classList.remove("show");
+    document.getElementById("interiorTitle").textContent = `ВНУТРИ: ${activeShop.name.toUpperCase()}`;
+    document.getElementById("interiorSub").textContent =
+      `Район: ${getPocketName(activeShop.x, activeShop.y)} • Баланс: $${data.money.toLocaleString("ru-RU")}`;
+    document.getElementById("interiorLog").textContent =
+      `Вы вошли в «${activeShop.name}». Можно походить по залу или сразу купить товары.`;
+    document.getElementById("interiorPanel").classList.add("show");
+    tone(520, 0.09, "triangle", 0.05);
+    drawInteriorRoom();
+  }
+
+  function exitShopInterior() {
+    if (!insideShop) return;
+    insideShop = false;
+    document.getElementById("interiorPanel").classList.remove("show");
+    if (activeShop) {
+      player.x = activeShop.x;
+      player.y = activeShop.y + activeShop.r + 12;
+    }
+    tone(320, 0.08, "triangle", 0.04);
+    refreshHud();
+  }
+
+  function buyInsideShop(kind) {
+    const prices = { hp: 150, arm: 300, sp: 250 };
+    const names = { hp: "Эспрессо и пончик (+45 HP)", arm: "Кевларовый жилет (+50 ARM)", sp: "Адреналин (+50 SPEC)" };
+    const cost = prices[kind];
+    if (!cost) return;
+    if (data.money < cost) {
+      document.getElementById("interiorLog").textContent = `Не хватает средств! Нужно $${cost}.`;
+      return;
+    }
+    data.money -= cost;
+    if (kind === "hp") player.hp = Math.min(100, player.hp + 45);
+    if (kind === "arm") player.armor = Math.min(100, player.armor + 50);
+    if (kind === "sp") player.special = Math.min(100, player.special + 50);
+    saveData();
+    tone(660, 0.1, "sine", 0.06);
+    document.getElementById("interiorLog").textContent =
+      `Куплено: ${names[kind]}. Баланс: $${data.money.toLocaleString("ru-RU")}`;
+    document.getElementById("interiorSub").textContent =
+      `Район: ${getPocketName(activeShop.x, activeShop.y)} • Баланс: $${data.money.toLocaleString("ru-RU")}`;
+    refreshHud();
+  }
+
+  function openShopPanel() {
+    let nearShop = null;
+    let bestDist = 135;
+    for (const s of shops) {
+      const d = Math.hypot(player.x - s.x, player.y - s.y);
+      if (d < bestDist) {
+        bestDist = d;
+        nearShop = s;
+      }
+    }
+    if (nearShop) {
+      enterShopInterior(nearShop);
+      return;
+    }
+    document.getElementById("shopTitle").textContent = "МАГАЗИНЫ ТРЁХ ГОРОДОВ";
+    document.getElementById("shopSub").textContent =
+      `Подойдите к любому маркеру магазина или зайдите в ближайший • Баланс: $${data.money.toLocaleString("ru-RU")}`;
+    document.getElementById("shopPanel").classList.add("show");
+  }
+
+  function buyItem(kind) {
+    const prices = { hp: 150, arm: 300, sp: 250 };
+    const cost = prices[kind];
+    if (!cost) return;
+    if (data.money < cost) {
+      showToast("НЕДОСТАТОЧНО СРЕДСТВ", `Нужно $${cost}`);
+      return;
+    }
+    data.money -= cost;
+    if (kind === "hp") player.hp = Math.min(100, player.hp + 45);
+    if (kind === "arm") player.armor = Math.min(100, player.armor + 50);
+    if (kind === "sp") player.special = Math.min(100, player.special + 50);
+    saveData();
+    tone(660, 0.1, "sine", 0.06);
+    showToast("ПОКУПКА СОВЕРШЕНА", `Остаток: $${data.money.toLocaleString("ru-RU")}`);
+    refreshHud();
+  }
+
+  function currentMission() {
+    return MISSIONS[data.mIdx % MISSIONS.length];
+  }
+
+  function startDialog(who, lines) {
+    if (!lines || !lines.length) return;
+    queue = [...lines];
+    document.getElementById("dialogWho").textContent = who;
+    document.getElementById("dialogMsg").textContent = queue.shift();
+    document.getElementById("dialogBox").classList.add("show");
+  }
+
+  function nextLine() {
+    if (queue.length > 0) {
+      document.getElementById("dialogMsg").textContent = queue.shift();
+    } else {
+      document.getElementById("dialogBox").classList.remove("show");
+    }
+  }
+
+  function startMission() {
+    if (!insideShop && !player.carId && player.fireCd <= 0) {
+      for (const s of shops) {
+        if (Math.hypot(player.x - s.x, player.y - s.y) < 16 && (up || down || left || right)) {
+          // Only auto-enter if player hasn't just exited
+          if (!player._shopCooldown || player._shopCooldown <= 0) {
+            player._shopCooldown = 1.5;
+            enterShopInterior(s);
+            break;
+          }
+        }
+      }
+    }
+    if (player._shopCooldown > 0) player._shopCooldown = Math.max(0, player._shopCooldown - dt);
+
+    const m = currentMission();
+    shotsDone = 0;
+    if (m.hero && HEROES[m.hero]) pickHero(m.hero, true);
+    startDialog(m.who, m.lines);
+    refreshHud();
+  }
+
+  function pickHero(key, quiet) {
+    if (!HEROES[key]) return;
+    player.hero = key;
+    document.querySelectorAll(".char-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-c") === key);
+    });
+    if (!quiet) {
+      tone(440, 0.08, "sine", 0.05);
+      showToast(HEROES[key].name.toUpperCase(), HEROES[key].skillLabel);
+    }
+    refreshHud();
+  }
+
+  function useSkill() {
+    if (player.skillCd > 0 || player.special < 25) return;
+    player.special = Math.max(0, player.special - 25);
+    player.skillActive = 5.0;
+    player.skillCd = 9.0;
+    tone(640, 0.14, "sawtooth", 0.06);
+    showToast("НАВЫК АКТИВИРОВАН", HEROES[player.hero].skillLabel);
+  }
+
+  function toggleCar() {
+    if (player.carId) {
+      const car = cars.find((c) => c.id === player.carId);
+      if (car) {
+        player.x = car.x + Math.cos(car.angle + Math.PI / 2) * 28;
+        player.y = car.y + Math.sin(car.angle + Math.PI / 2) * 28;
+      }
+      player.carId = null;
+      tone(230, 0.08, "triangle", 0.04);
+      return;
+    }
+    let best = null;
+    let dist = 70;
+    for (const c of cars) {
+      const d = Math.hypot(c.x - player.x, c.y - player.y);
+      if (d < dist) {
+        dist = d;
+        best = c;
+      }
+    }
+    if (best) {
+      player.carId = best.id;
+      tone(330, 0.1, "triangle", 0.05);
+    }
+  }
+
+  function shoot() {
+    if (player.fireCd > 0) return;
+    player.fireCd = 0.2;
+    shotsDone += 1;
+    const pow = player.hero === "trevor" && player.skillActive > 0 ? 2 : 1;
+    bullets.push({
+      x: player.x + Math.cos(player.angle) * 18,
+      y: player.y + Math.sin(player.angle) * 18,
+      vx: Math.cos(player.angle) * 680,
+      vy: Math.sin(player.angle) * 680,
+      life: 0.75,
+      pow
+    });
+    tone(165, 0.07, "square", 0.04);
+  }
+
+  function finishMission() {
+    if (!insideShop && !player.carId && player.fireCd <= 0) {
+      for (const s of shops) {
+        if (Math.hypot(player.x - s.x, player.y - s.y) < 16 && (up || down || left || right)) {
+          // Only auto-enter if player hasn't just exited
+          if (!player._shopCooldown || player._shopCooldown <= 0) {
+            player._shopCooldown = 1.5;
+            enterShopInterior(s);
+            break;
+          }
+        }
+      }
+    }
+    if (player._shopCooldown > 0) player._shopCooldown = Math.max(0, player._shopCooldown - dt);
+
+    const m = currentMission();
+    data.money += m.pay;
+    data.rep += m.rep;
+    data.mIdx = (data.mIdx + 1) % MISSIONS.length;
+    saveData();
+    showToast("MISSION PASSED!", `${m.title} • +$${m.pay.toLocaleString("ru-RU")} • +${m.rep} REP`);
+    refreshHud();
+    setTimeout(startMission, 1050);
+  }
+
+  function refreshHud() {
+    if (!insideShop && !player.carId && player.fireCd <= 0) {
+      for (const s of shops) {
+        if (Math.hypot(player.x - s.x, player.y - s.y) < 16 && (up || down || left || right)) {
+          // Only auto-enter if player hasn't just exited
+          if (!player._shopCooldown || player._shopCooldown <= 0) {
+            player._shopCooldown = 1.5;
+            enterShopInterior(s);
+            break;
+          }
+        }
+      }
+    }
+    if (player._shopCooldown > 0) player._shopCooldown = Math.max(0, player._shopCooldown - dt);
+
+    const m = currentMission();
+    document.getElementById("hpBar").style.width = `${Math.max(0, Math.min(100, player.hp))}%`;
+    document.getElementById("hpText").textContent = `${Math.round(player.hp)}`;
+    document.getElementById("armBar").style.width = `${Math.max(0, Math.min(100, player.armor))}%`;
+    document.getElementById("armText").textContent = `${Math.round(player.armor)}`;
+    document.getElementById("spBar").style.width = `${Math.max(0, Math.min(100, player.special))}%`;
+    document.getElementById("spText").textContent = `${Math.round(player.special)}`;
+
+    const stars = "★".repeat(wanted) + "☆".repeat(5 - wanted);
+    document.getElementById("moneyWanted").textContent =
+      `$${data.money.toLocaleString("ru-RU")} • ${stars} • Респект: ${data.rep}`;
+    document.getElementById("districtLabel").textContent =
+      `Район: ${getPocketName(player.x, player.y)}`;
+
+    document.getElementById("mChapter").textContent = m.tag;
+    document.getElementById("mTitle").textContent = m.title;
+
+    let note = "";
+    if (m.shotsNeed) note = ` (Выстрелов: ${Math.min(shotsDone, m.shotsNeed)}/${m.shotsNeed})`;
+    if (m.zeroWantedNeed && wanted > 0) note = ` (Розыск: ${wanted}★ — оторвитесь до 0★)`;
+    document.getElementById("mDesc").textContent = m.desc + note;
+    document.getElementById("btnSound").textContent = data.sound ? "🔊 Звук" : "🔇 Тихо";
+  }
+
+  function tick(dt) {
+    const scale = player.hero === "michael" && player.skillActive > 0 ? 0.55 : 1.0;
+    const sdt = dt * scale;
+
+    if (player.skillActive > 0) player.skillActive = Math.max(0, player.skillActive - dt);
+    if (player.skillCd > 0) player.skillCd = Math.max(0, player.skillCd - dt);
+    if (player.fireCd > 0) player.fireCd = Math.max(0, player.fireCd - dt);
+    player.special = Math.min(100, player.special + 4.5 * dt);
+
+    if (wanted > 0) {
+      wantedTimer += dt;
+      if (wantedTimer >= 6.5) {
+        wantedTimer = 0;
+        wanted = Math.max(0, wanted - 1);
+      }
+    }
+
+    const up = pressed["KeyW"] || pressed["ArrowUp"];
+    const down = pressed["KeyS"] || pressed["ArrowDown"];
+    const left = pressed["KeyA"] || pressed["ArrowLeft"];
+    const right = pressed["KeyD"] || pressed["ArrowRight"];
+
+    const car = player.carId ? cars.find((c) => c.id === player.carId) : null;
+
+    if (car) {
+      const turbo = player.hero === "franklin" && player.skillActive > 0 ? 1.4 : 1.0;
+      const accel = 460 * turbo;
+      const turn = 3.3;
+      if (left) car.angle -= turn * sdt;
+      if (right) car.angle += turn * sdt;
+      if (up) {
+        car.vx += Math.cos(car.angle) * accel * sdt;
+        car.vy += Math.sin(car.angle) * accel * sdt;
+      }
+      if (down) {
+        car.vx -= Math.cos(car.angle) * accel * 0.72 * sdt;
+        car.vy -= Math.sin(car.angle) * accel * 0.72 * sdt;
+      }
+      car.vx *= Math.pow(0.18, sdt);
+      car.vy *= Math.pow(0.18, sdt);
+      car.x = Math.max(36, Math.min(MAP_W - 36, car.x + car.vx * sdt));
+      car.y = Math.max(36, Math.min(MAP_H - 36, car.y + car.vy * sdt));
+
+      if (Math.hypot(car.vx, car.vy) > 190 && (left || right)) {
+        trails.push({ x: car.x, y: car.y, life: 1.2 });
+        if (trails.length > 220) trails.shift();
+      }
+      player.x = car.x;
+      player.y = car.y;
+      player.angle = car.angle;
+    } else {
+      let mx = (right ? 1 : 0) - (left ? 1 : 0);
+      let my = (down ? 1 : 0) - (up ? 1 : 0);
+      if (mx || my) {
+        const len = Math.hypot(mx, my);
+        mx /= len;
+        my /= len;
+        player.angle = Math.atan2(my, mx);
+      }
+      const spd = 210;
+      player.x = Math.max(28, Math.min(MAP_W - 28, player.x + mx * spd * sdt));
+      player.y = Math.max(28, Math.min(MAP_H - 28, player.y + my * spd * sdt));
+    }
+
+    for (const f of fauna) {
+      f.x += f.vx * 45 * sdt;
+      f.y += f.vy * 45 * sdt;
+      f.phase += 8 * sdt;
+      if (f.x < 120 || f.x > MAP_W - 120) f.vx *= -1;
+      if (f.y < 120 || f.y > MAP_H - 120) f.vy *= -1;
+    }
+
+    for (const c of cars) {
+      if (!c.cop || wanted <= 0) continue;
+      const dx = player.x - c.x;
+      const dy = player.y - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 45) {
+        c.angle = Math.atan2(dy, dx);
+        const cSpd = 190 + wanted * 20;
+        c.x += Math.cos(c.angle) * cSpd * sdt;
+        c.y += Math.sin(c.angle) * cSpd * sdt;
+      }
+      if (d < 40 && !car) {
+        if (player.armor > 0) player.armor = Math.max(0, player.armor - 10 * sdt);
+        else player.hp = Math.max(20, player.hp - 10 * sdt);
+      }
+    }
+
+    for (const p of peds) {
+      if (!p.alive) continue;
+      p.x += p.vx * 42 * sdt;
+      p.y += p.vy * 42 * sdt;
+      if (p.x < 140 || p.x > MAP_W - 140) p.vx *= -1;
+      if (p.y < 140 || p.y > MAP_H - 140) p.vy *= -1;
+    }
+
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * sdt;
+      b.y += b.vy * sdt;
+      b.life -= sdt;
+      let hit = false;
+      for (const p of peds) {
+        if (p.alive && Math.hypot(p.x - b.x, p.y - b.y) < 17) {
+          p.alive = false;
+          hit = true;
+          wanted = Math.min(5, wanted + 1);
+          data.money += 50 * b.pow;
+          saveData();
+          break;
+        }
+      }
+      if (hit || b.life <= 0) bullets.splice(i, 1);
+    }
+
+    for (let i = trails.length - 1; i >= 0; i--) {
+      trails[i].life -= sdt * 0.25;
+      if (trails[i].life <= 0) trails.splice(i, 1);
+    }
+
+    if (!insideShop && !player.carId && player.fireCd <= 0) {
+      for (const s of shops) {
+        if (Math.hypot(player.x - s.x, player.y - s.y) < 16 && (up || down || left || right)) {
+          // Only auto-enter if player hasn't just exited
+          if (!player._shopCooldown || player._shopCooldown <= 0) {
+            player._shopCooldown = 1.5;
+            enterShopInterior(s);
+            break;
+          }
+        }
+      }
+    }
+    if (player._shopCooldown > 0) player._shopCooldown = Math.max(0, player._shopCooldown - dt);
+
+    const m = currentMission();
+    const okDist = Math.hypot(player.x - m.target.x, player.y - m.target.y) <= m.target.r;
+    const okShots = !m.shotsNeed || shotsDone >= m.shotsNeed;
+    const okWanted = !m.zeroWantedNeed || wanted === 0;
+    if (
+      okDist &&
+      okShots &&
+      okWanted &&
+      !document.getElementById("dialogBox").classList.contains("show") &&
+      !document.getElementById("casinoPanel").classList.contains("show")
+    ) {
+      finishMission();
+    }
+
+    refreshHud();
+  }
+
+  function draw() {
+    if (!canvas.width || !canvas.height) fitCanvas();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const camX = Math.max(0, Math.min(Math.max(0, MAP_W - canvas.width), player.x - canvas.width / 2));
+    const camY = Math.max(0, Math.min(Math.max(0, MAP_H - canvas.height), player.y - canvas.height / 2));
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    ctx.fillStyle = "#0e1520";
+    ctx.fillRect(0, 0, MAP_W, MAP_H);
+
+    ctx.fillStyle = "#182622";
+    ctx.fillRect(110, 110, 430, 620);
+
+    ctx.fillStyle = "#2b2114";
+    ctx.fillRect(980, 110, 430, 620);
+
+    ctx.fillStyle = "#122334";
+    ctx.fillRect(110, 810, 1300, 230);
+    ctx.fillStyle = "#0369a1";
+    ctx.fillRect(110, 910, 1300, 130);
+
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(110, 920);
+    ctx.lineTo(1410, 920);
+    ctx.stroke();
+
+    for (const towerX of [480, 1040]) {
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(towerX - 6, 886, 12, 68);
+      ctx.strokeStyle = "#fca5a5";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(towerX - 150, 920);
+      ctx.quadraticCurveTo(towerX, 888, towerX + 150, 920);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = "#263244";
+    ctx.lineWidth = 42;
+    for (const gx of [340, 760, 1180]) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 90);
+      ctx.lineTo(gx, 900);
+      ctx.stroke();
+    }
+    for (const gy of [345, 700]) {
+      ctx.beginPath();
+      ctx.moveTo(120, gy);
+      ctx.lineTo(1400, gy);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(336, 120);
+    ctx.lineTo(336, 860);
+    ctx.moveTo(344, 120);
+    ctx.lineTo(344, 860);
+    ctx.stroke();
+
+    for (const mh of manholes) {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(mh.x, mh.y, mh.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    for (const fb of flowerbeds) {
+      ctx.fillStyle = "#14532d";
+      ctx.fillRect(fb.x, fb.y, fb.w, fb.h);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fb.x, fb.y, fb.w, fb.h);
+      for (let i = 0; i < 14; i++) {
+        const fx = fb.x + 9 + ((i * 21) % (fb.w - 16));
+        const fy = fb.y + 8 + ((i * 12) % (fb.h - 12));
+        ctx.fillStyle = fb.flowers[i % fb.flowers.length];
+        ctx.beginPath();
+        ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    for (const bn of benches) {
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(bn.x, bn.y, bn.w, bn.h);
+    }
+
+    for (const bin of bins) {
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.arc(bin.x, bin.y, bin.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const h of houses) {
+      ctx.fillStyle = "#080c14";
+      ctx.fillRect(h.x + 4, h.y + 4, h.w, h.h);
+
+      ctx.fillStyle = h.wall;
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+
+      ctx.fillStyle = h.roof;
+      ctx.fillRect(h.x + 7, h.y + 7, h.w - 14, h.h - 14);
+
+      if (h.neon) {
+        ctx.strokeStyle = h.neon;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(h.x + 2, h.y + 2, h.w - 4, h.h - 4);
+      }
+
+      if (h.ac) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(h.x + h.w - 20, h.y + 10, 9, 9);
+      }
+
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(h.x + h.w / 2 - 4, h.y + h.h - 7, 8, 7);
+
+      ctx.fillStyle = "#fef08a";
+      for (let wx = h.x + 12; wx < h.x + h.w - 16; wx += 20) {
+        ctx.fillRect(wx, h.y + h.h - 11, 8, 5);
+      }
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(h.name, h.x + h.w / 2, h.y - 5);
+    }
+
+    for (const cs of casinos) {
+      ctx.beginPath();
+      ctx.arc(cs.x, cs.y, cs.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.24)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = cs.color;
+      ctx.stroke();
+
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🎰 КАЗИНО", cs.x, cs.y + 4);
+    }
+
+    for (const b of bushes) {
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const tr of trees) {
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.arc(tr.x + 4, tr.y + 5, tr.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = tr.c;
+      ctx.beginPath();
+      ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = tr.inner;
+      ctx.beginPath();
+      ctx.arc(tr.x - 2, tr.y - 2, tr.r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const lp of lamps) {
+      ctx.fillStyle = "rgba(254, 240, 138, 0.14)";
+      ctx.beginPath();
+      ctx.arc(lp.x, lp.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(lp.x, lp.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const s of shops) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(168, 85, 247, 0.22)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = s.awning;
+      ctx.stroke();
+
+      ctx.fillStyle = "#f3e8ff";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(s.name, s.x, s.y - s.r - 5);
+    }
+
+    if (!insideShop && !player.carId && player.fireCd <= 0) {
+      for (const s of shops) {
+        if (Math.hypot(player.x - s.x, player.y - s.y) < 16 && (up || down || left || right)) {
+          // Only auto-enter if player hasn't just exited
+          if (!player._shopCooldown || player._shopCooldown <= 0) {
+            player._shopCooldown = 1.5;
+            enterShopInterior(s);
+            break;
+          }
+        }
+      }
+    }
+    if (player._shopCooldown > 0) player._shopCooldown = Math.max(0, player._shopCooldown - dt);
+
+    const m = currentMission();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(m.target.x, m.target.y, m.target.r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(250, 204, 21, 0.16)";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#facc15";
+    ctx.stroke();
+    ctx.fillStyle = "#facc15";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(m.target.label, m.target.x, m.target.y - m.target.r - 8);
+    ctx.restore();
+
+    for (const t of trails) {
+      ctx.fillStyle = `rgba(15, 23, 42, ${Math.min(0.6, t.life * 0.4)})`;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const f of fauna) {
+      const bob = Math.sin(f.phase) * 1.6;
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y + bob, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      if (f.kind === "bird") {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(f.x - 7, f.y - bob);
+        ctx.lineTo(f.x, f.y + bob);
+        ctx.lineTo(f.x + 7, f.y - bob);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(f.label, f.x, f.y - f.r - 4);
+    }
+
+    for (const p of peds) {
+      if (!p.alive) continue;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const c of cars) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.angle);
+      ctx.fillStyle = c.color;
+      ctx.fillRect(-20, -10.5, 40, 21);
+      ctx.fillStyle = "#0b1017";
+      ctx.fillRect(-5, -7.5, 15, 15);
+      ctx.fillStyle = "#fef9c3";
+      ctx.fillRect(18, -8, 2.5, 4);
+      ctx.fillRect(18, 4, 2.5, 4);
+      if (c.cop && wanted > 0) {
+        const flash = Math.floor(Date.now() / 150) % 2 === 0;
+        ctx.fillStyle = flash ? "#38bdf8" : "#ef4444";
+        ctx.fillRect(-2, -10.5, 6, 21);
+      }
+      ctx.restore();
+    }
+
+    if (!player.carId) {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      ctx.fillStyle = HEROES[player.hero].color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(5, -3, 8, 6);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#fde047";
+    for (const b of bullets) {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    const rSize = 114;
+    const rx = canvas.width / 2 - rSize / 2;
+    const ry = Math.max(70, canvas.height - rSize - 14);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 14, 20, 0.88)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(rx + rSize / 2, ry + rSize / 2, rSize / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    for (const s of shops) {
+      const sx = rx + (s.x / MAP_W) * rSize;
+      const sy = ry + (s.y / MAP_H) * rSize;
+      ctx.fillStyle = "#c084fc";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const cs of casinos) {
+      const cx = rx + (cs.x / MAP_W) * rSize;
+      const cy = ry + (cs.y / MAP_H) * rSize;
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tx = rx + (m.target.x / MAP_W) * rSize;
+    const ty = ry + (m.target.y / MAP_H) * rSize;
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(tx, ty, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    const px = rx + (player.x / MAP_W) * rSize;
+    const py = ry + (player.y / MAP_H) * rSize;
+    ctx.fillStyle = HEROES[player.hero].color;
+    ctx.beginPath();
+    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  document.querySelectorAll(".char-btn").forEach((b) => {
+    b.addEventListener("click", () => pickHero(b.getAttribute("data-c")));
+  });
+
+  document.querySelectorAll(".buy-btn").forEach((b) => {
+    b.addEventListener("click", () => buyItem(b.getAttribute("data-buy")));
+  });
+
+  document.querySelectorAll(".spin-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const bet = Number(b.getAttribute("data-bet")) || 250;
+      const mode = b.getAttribute("data-mode") || "slots";
+      playCasino(bet, mode);
+    });
+  });
+
+  document.getElementById("actCasino").addEventListener("click", openCasinoPanel);
+  document.getElementById("closeCasino").addEventListener("click", () => {
+    document.getElementById("casinoPanel").classList.remove("show");
+  });
+
+  document.getElementById("actShop").addEventListener("click", openShopPanel);
+  document.querySelectorAll("[data-ibuy]").forEach((b) => {
+    b.addEventListener("click", () => buyInsideShop(b.getAttribute("data-ibuy")));
+  });
+  document.getElementById("exitInteriorBtn").addEventListener("click", exitShopInterior);
+  document.getElementById("btnInteriorToGoods").addEventListener("click", () => {
+    document.getElementById("interiorLog").textContent =
+      `Прилавок «${activeShop ? activeShop.name : "Магазин"}» открыт — выбирай товар!`;
+  });
+
+  document.getElementById("closeShop").addEventListener("click", () => {
+    document.getElementById("shopPanel").classList.remove("show");
+  });
+
+  document.getElementById("btnSound").addEventListener("click", () => {
+    data.sound = !data.sound;
+    saveData();
+    refreshHud();
+  });
+
+  document.getElementById("btnBrief").addEventListener("click", startMission);
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    data = { ...baseSave };
+    wanted = 0;
+    player.hp = 100;
+    player.armor = 60;
+    player.special = 100;
+    saveData();
+    startMission();
+  });
+
+  document.getElementById("dialogNext").addEventListener("click", nextLine);
+  document.getElementById("actCar").addEventListener("click", toggleCar);
+  document.getElementById("actSkill").addEventListener("click", useSkill);
+  document.getElementById("actFire").addEventListener("click", shoot);
+
+  document.querySelectorAll(".dir-btn").forEach((b) => {
+    const code = b.getAttribute("data-k");
+    const down = (e) => { e.preventDefault(); pressed[code] = true; };
+    const up = (e) => { e.preventDefault(); pressed[code] = false; };
+    b.addEventListener("pointerdown", down);
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointerleave", up);
+    b.addEventListener("pointercancel", up);
+  });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+    tick(dt);
+    draw();
+    if (insideShop) drawInteriorRoom();
+    requestAnimationFrame(frame);
+  }
+
+  startMission();
+  draw();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
